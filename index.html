@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>NVIDIA NOCA Showcase</title>
+<style>
+  :root{
+    --bg:#eef1e9; --panel:#ffffff; --panel2:#f6f8f2; --ink:#141a10; --muted:#5a6650;
+    --line:#d8dfcd; --green:#5c8a00; --green-bright:#76b900; --green-soft:#e8f3d2;
+    --amber-bg:#fff3d6; --amber-ink:#6b4e00; --amber-line:#e3c26a;
+    --red:#b3261e; --red-soft:#fbe9e7; --blue:#175cd3; --blue-soft:#e6eefc;
+    --term-bg:#10150c; --term-ink:#c8e6a0; --shadow:0 1px 3px rgba(20,30,10,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b0e08; --panel:#151a10; --panel2:#1b2214; --ink:#e9f0dd; --muted:#a3b18e;
+      --line:#2c3620; --green:#9ccc3c; --green-bright:#76b900; --green-soft:#26351a;
+      --amber-bg:#33270c; --amber-ink:#f2d48a; --amber-line:#6b5518;
+      --red:#ff9d94; --red-soft:#3a1714; --blue:#8ab4ff; --blue-soft:#16263f;
+      --term-bg:#070a05; --term-ink:#b7e07e; --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.6;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 64px}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{min-height:40px;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);padding:8px 16px;font-weight:600}
+  button:hover{border-color:var(--green)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--green-bright);border-color:var(--green-bright);color:#0d1403}
+  button.primary:hover{background:var(--green);color:#fff}
+  button.danger{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+  button.ghost{background:transparent}
+  input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:9px 12px;min-height:40px;width:100%}
+  textarea{resize:vertical;min-height:64px}
+  label{font-weight:600;font-size:.92rem;display:block;margin-bottom:6px}
+  h1{font-size:clamp(1.7rem,5vw,2.6rem);line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
+  h2{font-size:1.35rem;margin:0 0 6px}
+  h3{font-size:1.05rem;margin:0 0 6px}
+  p{margin:0 0 10px}
+  .muted{color:var(--muted)}
+  .small{font-size:.88rem}
+
+  .banner{background:var(--amber-bg);color:var(--amber-ink);border-bottom:1px solid var(--amber-line);
+    padding:12px 16px;font-size:.92rem}
+  .banner .wrap{padding:0;max-width:1180px}
+  .banner strong{font-weight:800}
+
+  header.hero{padding:36px 0 8px}
+  .eyebrow{color:var(--green);font-weight:800;letter-spacing:.08em;font-size:.82rem;text-transform:uppercase}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:.86rem;font-weight:600}
+  .chip b{color:var(--green)}
+
+  section{margin-top:36px}
+  .sec-head{margin-bottom:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  /* architecture */
+  .arch{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+  .arch .arrow{align-self:center;color:var(--green);font-weight:800;font-size:1.2rem}
+  .arch-box{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .arch-box h3{color:var(--green)}
+  .arch-box ul{margin:8px 0 0;padding-left:18px;font-size:.92rem}
+  .arch-note{grid-column:1/-1;background:var(--green-soft);border-radius:12px;padding:12px 16px;font-size:.94rem}
+  @media(max-width:860px){
+    .arch{grid-template-columns:1fr}
+    .arch .arrow{transform:rotate(90deg);justify-self:center}
+  }
+
+  .preset-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .preset-row button{min-height:36px;padding:6px 12px;font-size:.9rem;border-radius:999px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:0 1 auto}
+  .field{margin-bottom:14px}
+
+  .status-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--panel2);
+    border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+  .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;
+    background:var(--green-soft);color:var(--green);white-space:nowrap}
+  .badge.amber{background:var(--amber-bg);color:var(--amber-ink)}
+  .badge.red{background:var(--red-soft);color:var(--red)}
+  .badge.blue{background:var(--blue-soft);color:var(--blue)}
+  .badge.grey{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+
+  .progress{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .progress>i{display:block;height:100%;width:0;background:var(--green-bright);transition:width .4s}
+
+  ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  ol.steps li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+  ol.steps li.current{border-color:var(--green-bright);box-shadow:0 0 0 2px var(--green-soft)}
+  ol.steps li.done{opacity:.75}
+  ol.steps li.rejected,ol.steps li.blocked{border-color:var(--red);background:var(--red-soft)}
+  .step-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .step-title{font-weight:700}
+  .tool{font-family:ui-monospace,monospace;font-size:.8rem;font-weight:700;border-radius:6px;padding:2px 8px;
+    background:var(--blue-soft);color:var(--blue)}
+  .tool.computer{background:var(--green-soft);color:var(--green)}
+  .tool.terminal{background:var(--amber-bg);color:var(--amber-ink)}
+
+  .switch-row{display:flex;justify-content:space-between;gap:14px;align-items:center;
+    padding:12px 0;border-bottom:1px solid var(--line)}
+  .switch-row:last-child{border-bottom:none}
+  .switch-row label{margin:0;cursor:pointer;flex:1}
+  .switch{position:relative;width:52px;height:36px;flex:0 0 52px}
+  .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;min-height:36px}
+  .switch .track{position:absolute;left:0;top:4px;width:52px;height:28px;border-radius:999px;
+    background:var(--line);transition:background .2s;pointer-events:none}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+    background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .switch input:checked+.track{background:var(--green-bright)}
+  .switch input:checked+.track::after{left:27px}
+  .switch input:focus-visible+.track{outline:2px solid var(--green);outline-offset:2px}
+
+  .log{background:var(--term-bg);color:var(--term-ink);border-radius:14px;padding:16px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.55;
+    max-height:380px;overflow-y:auto;overflow-x:hidden;word-break:break-word}
+  .log .t{opacity:.55}
+  .log .ev{font-weight:800}
+  .log .ev-block{color:#ff9d94}.log .ev-ok{color:#b7e07e}.log .ev-warn{color:#f2d48a}.log .ev-info{color:#8ab4ff}
+  .log div{margin-bottom:4px}
+
+  .score-row{display:grid;grid-template-columns:110px 1fr 52px;gap:12px;align-items:center;margin:10px 0}
+  .big-score{font-size:2.4rem;font-weight:800;color:var(--green);line-height:1}
+
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:860px){.board{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:420px){.board{grid-template-columns:1fr}}
+  .vm{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .vm h3{font-family:ui-monospace,monospace;font-size:.95rem}
+
+  .bench{display:grid;gap:10px}
+  .bench-row{display:grid;grid-template-columns:minmax(140px,220px) 1fr auto;gap:14px;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+  @media(max-width:560px){.bench-row{grid-template-columns:1fr auto}.bench-row .bar{grid-column:1/-1;order:3}}
+  .bench-row .bar{height:12px;background:var(--panel2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .bench-row .bar>i{display:block;height:100%;background:var(--green-bright)}
+  .bench-num{font-weight:800;font-size:1.1rem;white-space:nowrap}
+
+  .exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
+  .exp{text-align:left;height:100%;display:block;width:100%}
+  .exp .exp-title{font-weight:800;display:block;margin-bottom:4px}
+  .exp .exp-desc{font-weight:400;font-size:.9rem;color:var(--muted);display:block}
+
+  .term{background:var(--term-bg);color:var(--term-ink);border-radius:14px;padding:16px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem}
+  .term-out{white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto;margin-bottom:12px}
+  .term-form{display:flex;gap:8px}
+  .term-form input{background:#0a0f06;color:var(--term-ink);border-color:#2c3620;flex:1;min-width:0}
+  .term-form button{background:var(--green-bright);border-color:var(--green-bright);color:#0d1403;flex:0 0 auto}
+
+  table.cover{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table.cover th,table.cover td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.94rem}
+  table.cover th{background:var(--panel2)}
+  table.cover tr:last-child td{border-bottom:none}
+  @media(max-width:560px){
+    table.cover th:nth-child(3),table.cover td:nth-child(3){display:none}
+  }
+  footer{margin-top:48px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:20px}
+  a{color:var(--green);font-weight:600}
+  .hidden{display:none!important}
+  .callout{background:var(--amber-bg);color:var(--amber-ink);border:1px solid var(--amber-line);
+    border-radius:12px;padding:12px 16px;margin:12px 0}
+</style>
+</head>
+<body>
+
+<div class="banner" role="note">
+  <div class="wrap">
+    <strong>誠實標示：</strong>本頁是依原版 README 文件重現的學習展示，<strong>非原版軟體</strong>，未執行原版程式碼；
+    所有執行、模型回應與憑證皆為 <strong>mock／示範</strong>並已標明。NOCA 本身是實驗性研究工具。
+  </div>
+</div>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">NVIDIA Open Computer Agent</div>
+  <h1>在隔離的目標機上，<br>讓 agent 操作桌面、瀏覽器與終端</h1>
+  <p class="muted" style="max-width:760px">
+    NOCA 把電腦操作 agent 放進隔離環境：CLI 建立 VM 與 agent sandbox、路由模型請求、啟動並監控任務；
+    agent 在 OpenShell sandbox 內由 planner 提案、executors 執行、assessor 評估。模型只提案，
+    每一步工具呼叫可設定核准，檔案與網路存取受 sandbox 政策約束，provider 憑證不進 sandbox。
+  </p>
+  <div class="chips">
+    <span class="chip">CLI <b>Go</b></span>
+    <span class="chip">Agent <b>Python · Pydantic AI</b></span>
+    <span class="chip">Sandbox <b>OpenShell</b></span>
+    <span class="chip">授權 <b>Apache-2.0</b></span>
+    <span class="chip">定位 <b>實驗性研究工具</b></span>
+  </div>
+</header>
+
+<!-- 架構 -->
+<section id="arch">
+  <div class="sec-head">
+    <h2>架構：誰在哪一邊</h2>
+    <p class="muted">憑證與模型路由留在 host 端的 CLI；sandbox 內的 agent 只能透過 router 拿到模型回應，拿不到 provider 憑證。</p>
+  </div>
+  <div class="arch">
+    <div class="arch-box">
+      <h3>CLI（Go）· Host 端</h3>
+      <ul>
+        <li>建立 VM 與 agent sandbox</li>
+        <li>Router：路由模型請求，附加 provider 憑證</li>
+        <li>啟動、監控任務；檢查狀態與事件紀錄</li>
+        <li>工具核准與輸入請求的設定</li>
+      </ul>
+    </div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="arch-box">
+      <h3>Agent（Python · Pydantic AI）· OpenShell sandbox 內</h3>
+      <ul>
+        <li><b>Planner</b>：依目標提案步驟</li>
+        <li><b>Executors</b>：用 computer／browser／terminal 工具執行</li>
+        <li><b>Assessor</b>：評估任務結果（用 planner 的模型設定）</li>
+        <li>檔案與網路存取受 sandbox 政策限制</li>
+      </ul>
+    </div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="arch-box">
+      <h3>隔離目標機</h3>
+      <ul>
+        <li>桌面（computer 工具）</li>
+        <li>瀏覽器（browser 工具）</li>
+        <li>終端（terminal 工具）</li>
+        <li>可多桌面平行：範例 8 VM／8 sandbox／8 任務</li>
+      </ul>
+    </div>
+    <div class="arch-note">
+      <b>憑證分離：</b>provider 憑證只存在 CLI／host 端，經 router 附加到模型請求；
+      sandbox 內的 agent 看不到憑證。Planner 與 execution 可用不同的 OpenAI 相容 endpoint，
+      assessor 沿用 planner 設定；專案無內建模型權重，模型由使用者自備 endpoint 提供。
+    </div>
+  </div>
+</section>
+
+<!-- 核心迴圈 -->
+<section id="console">
+  <div class="sec-head">
+    <h2>核心迴圈：建任務 → planner 提案 → 逐步核准執行 → assessor 評分</h2>
+    <p class="muted">以下全部可操作（mock 執行）。拒絕任何一步，任務立即停步；政策開關會擋下違規動作。</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>1 · 建立任務</h3>
+      <div class="field">
+        <label for="goal">自然語言目標</label>
+        <textarea id="goal" placeholder="例：幫我訂下週五從台北到台中的火車票，選靠窗座位">幫我訂下週五從台北到台中的火車票，選靠窗座位</textarea>
+      </div>
+      <div class="preset-row" aria-label="範例目標">
+        <button type="button" data-goal="在照片資料夾裡找出有紅色橋樑的那張照片並定位它">照片定位</button>
+        <button type="button" data-goal="幫我訂下週五從台北到台中的火車票，選靠窗座位">訂火車</button>
+        <button type="button" data-goal="用這段影片重建零件的 3D 模型並匯出檔案">影片重建 3D 零件</button>
+        <button type="button" data-goal="在 Overleaf 上審閱這份文件，留下修改意見">Overleaf 審閱</button>
+        <button type="button" data-goal="用 KiCad 修好心率監測電路的接線錯誤">KiCad 修電路</button>
+      </div>
+      <div class="field">
+        <label for="approvalMode">工具核准模式（可設定）</label>
+        <select id="approvalMode">
+          <option value="each" selected>每一步都要我核准</option>
+          <option value="lowrisk">低風險自動核准，中風險以上問我</option>
+          <option value="auto">全部自動核准（mock 示範）</option>
+        </select>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="createBtn">建立任務，planner 提案</button>
+        <button type="button" class="ghost" id="resetBtn">重設</button>
+      </div>
+      <p class="small muted" style="margin-top:10px">Planner 步驟為依目標關鍵字產生的 mock 提案，示範原版的提案→核准→執行流程，非真模型輸出。</p>
+    </div>
+
+    <div class="card">
+      <h3>2 · 任務狀態</h3>
+      <div class="status-bar" id="statusBar">
+        <span>任務：<b id="stTask">尚未建立</b></span>
+        <span>狀態：<span class="badge grey" id="stState">idle</span></span>
+        <span>進度：<b id="stProgress">0 / 0</b></span>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+      <div id="currentBox" style="margin-top:16px">
+        <p class="muted">建立任務後，planner 的第一步會出現在這裡等你核准。</p>
+      </div>
+      <div id="inputBox" class="hidden" style="margin-top:12px">
+        <label for="userInput">輸入請求：補充資訊給 executor（mock）</label>
+        <div class="row">
+          <input id="userInput" style="flex:1;min-width:180px" placeholder="例：改訂週六早上九點那班" />
+          <button type="button" class="primary" id="sendInputBtn">送出輸入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Planner 提案步驟</h3>
+    <p class="muted small">每步標明 executor 工具（computer／browser／terminal）、存取目標與風險等級。政策不允許的存取會在執行時被擋下。</p>
+    <ol class="steps" id="stepsList">
+      <li class="muted">尚無步驟。先在上方建立任務。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 政策 + router -->
+<section id="policy">
+  <div class="grid2">
+    <div class="card">
+      <h3>Sandbox 存取政策</h3>
+      <p class="muted small">切換開關後，用下方測試按鈕驗證違規動作是否被擋；任務步驟執行時也走同一套檢查。</p>
+      <div class="switch-row">
+        <label for="polWorkspace">允許存取 sandbox 內 <span class="mono">/workspace</span> 檔案</label>
+        <span class="switch"><input type="checkbox" id="polWorkspace" checked><span class="track"></span></span>
+      </div>
+      <div class="switch-row">
+        <label for="polOutside">允許存取 sandbox 外路徑（如 <span class="mono">/etc</span>、家目錄）</label>
+        <span class="switch"><input type="checkbox" id="polOutside"><span class="track"></span></span>
+      </div>
+      <div class="switch-row">
+        <label for="polAllowlist">網路只允許 allowlist 網域</label>
+        <span class="switch"><input type="checkbox" id="polAllowlist" checked><span class="track"></span></span>
+      </div>
+      <div class="switch-row">
+        <label for="polExternal">允許任意外網連線</label>
+        <span class="switch"><input type="checkbox" id="polExternal"><span class="track"></span></span>
+      </div>
+      <p class="small muted" style="margin:12px 0 8px">Allowlist（示範）：<span class="mono">booking.example.tw、overleaf.com、pypi.org</span></p>
+      <div class="preset-row">
+        <button type="button" data-policy-test="workspace">測試：讀 /workspace/task.txt</button>
+        <button type="button" data-policy-test="outside">測試：讀 /etc/passwd</button>
+        <button type="button" data-policy-test="allow">測試：連 booking.example.tw</button>
+        <button type="button" data-policy-test="evil">測試：連 unknown.example.com</button>
+      </div>
+      <div id="policyResult" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h3>憑證分離 · CLI Router（mock）</h3>
+      <p class="muted small">Sandbox 內的 agent 送出模型請求時不帶憑證；CLI router 在 host 端附加 provider 憑證再轉發，回應才送回 sandbox。</p>
+      <div class="arch-box" style="margin-bottom:14px">
+        <div class="mono small" style="word-break:break-word">
+          sandbox agent → CLI router（host，附加憑證 ••••）→ provider endpoint<br>
+          sandbox agent ← CLI router（只回模型回應，無憑證）← provider
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="routerBtn">送出模型請求（mock）</button>
+        <span class="badge amber">真憑證：blocked</span>
+      </div>
+      <div id="routerResult" style="margin-top:12px" aria-live="polite"></div>
+      <div class="callout small">不要在這裡輸入任何真實 API key。本頁不收集、不儲存憑證；原版設計正是讓憑證不進 sandbox。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 模型設定 + assessor -->
+<section id="models">
+  <div class="grid2">
+    <div class="card">
+      <h3>模型 Endpoint 設定（mock）</h3>
+      <p class="muted small">Planner 與 execution 可用不同的 OpenAI 相容 endpoint；assessor 沿用 planner 設定。專案無內建模型權重。</p>
+      <div class="field">
+        <label for="plannerEndpoint">Planner endpoint</label>
+        <input id="plannerEndpoint" class="mono" value="https://api.example.com/v1" />
+      </div>
+      <div class="field">
+        <label for="plannerModel">Planner 模型</label>
+        <input id="plannerModel" class="mono" value="planner-model（示範）" />
+      </div>
+      <div class="field">
+        <label for="execEndpoint">Execution endpoint（可與 planner 不同）</label>
+        <input id="execEndpoint" class="mono" value="http://localhost:8000/v1" />
+      </div>
+      <div class="field">
+        <label for="execModel">Execution 模型</label>
+        <input id="execModel" class="mono" value="executor-model（示範）" />
+      </div>
+      <div class="field">
+        <label for="assessorModel">Assessor 模型（沿用 planner，不可獨立設定）</label>
+        <input id="assessorModel" class="mono" value="planner-model（示範）" disabled />
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="saveModelsBtn">套用設定（mock）</button>
+        <span class="badge amber">真模型呼叫：blocked</span>
+      </div>
+      <p class="small muted" id="modelSummary" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card">
+      <h3>Assessor 評估</h3>
+      <p class="muted small">任務完成、被拒絕停步或被政策擋下後，assessor 依完成度、政策合規與核准紀錄評分（mock 計分，示範評估角色）。</p>
+      <div class="row" style="align-items:flex-end;gap:18px">
+        <div><div class="big-score" id="assessorScore">—</div><div class="small muted">總分 / 100</div></div>
+        <p id="assessorVerdict" style="flex:1;min-width:200px" class="muted">尚無可評估的任務。跑完或停步一個任務後這裡會出現評分。</p>
+      </div>
+      <div class="score-row"><span>完成度</span><div class="progress"><i id="scoreComplete"></i></div><b id="scoreCompleteNum">—</b></div>
+      <div class="score-row"><span>政策合規</span><div class="progress"><i id="scorePolicy"></i></div><b id="scorePolicyNum">—</b></div>
+      <div class="score-row"><span>執行效率</span><div class="progress"><i id="scoreEff"></i></div><b id="scoreEffNum">—</b></div>
+      <button type="button" id="reassessBtn" style="margin-top:8px">重新評估目前任務</button>
+    </div>
+  </div>
+</section>
+
+<!-- 事件 log -->
+<section id="events">
+  <div class="sec-head">
+    <h2>事件稽核 Log</h2>
+    <p class="muted">任務狀態與事件紀錄可檢查：建任務、提案、核准、拒絕、輸入、政策擋下、router 轉發、assessor 評分全都留痕。</p>
+  </div>
+  <div class="log" id="eventLog" aria-live="polite"></div>
+  <div class="row" style="margin-top:12px">
+    <button type="button" id="downloadLogBtn">下載 log（.txt）</button>
+    <button type="button" class="ghost" id="clearLogBtn">清空顯示</button>
+    <span class="muted small" id="logCount"></span>
+  </div>
+</section>
+
+<!-- 多任務平行 -->
+<section id="parallel">
+  <div class="sec-head">
+    <h2>多桌面平行（範例：8 VM／8 sandbox／8 任務）</h2>
+    <p class="muted">原版範例同時跑八個隔離桌面。下方看板為 mock 進度模擬，真 VM 建立為 blocked。</p>
+  </div>
+  <div class="row" style="margin-bottom:14px">
+    <button type="button" class="primary" id="parallelStartBtn">啟動 8 桌面平行（mock）</button>
+    <button type="button" id="parallelPauseBtn" disabled>暫停</button>
+    <button type="button" class="ghost" id="parallelResetBtn">重設看板</button>
+    <span class="badge amber">真 VM：blocked</span>
+  </div>
+  <div class="board" id="board"></div>
+</section>
+
+<!-- Benchmark -->
+<section id="bench">
+  <div class="sec-head">
+    <h2>Benchmark（官方宣稱）</h2>
+    <p class="muted">以下數字照原版 README 呈現，屬官方宣稱，本頁未驗證、未重跑。括號內數字同樣照 README 呈現，未自行解讀其定義。</p>
+  </div>
+  <div class="bench" id="benchList"></div>
+</section>
+
+<!-- 範例實驗 -->
+<section id="experiments">
+  <div class="sec-head">
+    <h2>範例實驗</h2>
+    <p class="muted">README 列出的範例實驗。點任一張卡，把對應目標載入上方任務建立器親手跑一遍 mock 迴圈。</p>
+  </div>
+  <div class="exp-grid">
+    <button type="button" class="exp" data-goal="在照片資料夾裡找出有紅色橋樑的那張照片並定位它">
+      <span class="exp-title">照片定位</span>
+      <span class="exp-desc">在桌面檔案中找出並定位指定照片。</span>
+    </button>
+    <button type="button" class="exp" data-goal="幫我訂下週五從台北到台中的火車票，選靠窗座位">
+      <span class="exp-title">訂火車</span>
+      <span class="exp-desc">用瀏覽器完成訂票流程，關鍵步驟等核准。</span>
+    </button>
+    <button type="button" class="exp" data-goal="用這段影片重建零件的 3D 模型並匯出檔案">
+      <span class="exp-title">影片重建 3D 零件</span>
+      <span class="exp-desc">從影片重建零件的 3D 模型。</span>
+    </button>
+    <button type="button" class="exp" data-goal="在 Overleaf 上審閱這份文件，留下修改意見">
+      <span class="exp-title">Overleaf 審閱意見</span>
+      <span class="exp-desc">在 Overleaf 文件上留下審閱意見。</span>
+    </button>
+    <button type="button" class="exp" data-goal="用 KiCad 修好心率監測電路的接線錯誤">
+      <span class="exp-title">KiCad 修心率監測電路</span>
+      <span class="exp-desc">在 KiCad 中修復心率監測電路。</span>
+    </button>
+  </div>
+</section>
+
+<!-- MCP / Lite -->
+<section id="modes">
+  <div class="grid2">
+    <div class="card">
+      <h3>MCP Server 工具（子集 mock）</h3>
+      <p class="muted small">原版提供 MCP server 工具，讓外部 client 以標準協定呼叫 computer／browser／terminal 類工具。點按鈕模擬一次工具呼叫並寫入稽核 log。</p>
+      <div class="preset-row">
+        <button type="button" data-mcp="computer">computer 工具呼叫</button>
+        <button type="button" data-mcp="browser">browser 工具呼叫</button>
+        <button type="button" data-mcp="terminal">terminal 工具呼叫</button>
+      </div>
+      <div id="mcpResult" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h3>Lite Mode：不經模型直連 Controller</h3>
+      <p class="muted small">Lite mode 跳過 planner／模型，由使用者直接對 controller 下指令操作目標機。下方按鈕為 mock 直連指令，同樣留稽核紀錄。</p>
+      <div class="preset-row">
+        <button type="button" data-lite="screenshot">截圖（mock）</button>
+        <button type="button" data-lite="click">點擊座標 (640, 360)</button>
+        <button type="button" data-lite="type">輸入文字「hello」</button>
+        <button type="button" data-lite="shell">終端：ls /workspace</button>
+      </div>
+      <div id="liteResult" aria-live="polite"></div>
+      <span class="badge amber">真桌面控制：blocked</span>
+    </div>
+  </div>
+</section>
+
+<!-- CLI -->
+<section id="cli">
+  <div class="sec-head">
+    <h2>CLI 指令子集（mock）</h2>
+    <p class="muted">依原版 CLI 功能（建 VM／sandbox、路由、啟動與監控任務）重現的指令子集；實際語法以原版文件為準。輸入 <span class="mono">help</span> 看可用指令。</p>
+  </div>
+  <div class="term">
+    <div class="term-out" id="termOut">noca（mock CLI 子集）— 輸入 help 查看指令
+</div>
+    <form class="term-form" id="termForm">
+      <input id="termInput" class="mono" placeholder="noca task list" aria-label="CLI 指令輸入" autocomplete="off" />
+      <button type="submit">執行</button>
+    </form>
+  </div>
+  <div class="preset-row">
+    <button type="button" data-cmd="help">help</button>
+    <button type="button" data-cmd="vm list">vm list</button>
+    <button type="button" data-cmd="task list">task list</button>
+    <button type="button" data-cmd="task status">task status</button>
+    <button type="button" data-cmd="sandbox policy">sandbox policy</button>
+    <button type="button" data-cmd="router status">router status</button>
+  </div>
+</section>
+
+<!-- 覆蓋清單 -->
+<section id="coverage">
+  <div class="sec-head">
+    <h2>覆蓋清單：逐項對照原版規格</h2>
+    <p class="muted">照 README 規格逐項標示本頁做到哪裡：可操作、mock 示範、子集，或因需真環境而 blocked。</p>
+  </div>
+  <table class="cover">
+    <thead><tr><th>原版規格項目</th><th>本頁狀態</th><th>說明</th></tr></thead>
+    <tbody id="coverBody"></tbody>
+  </table>
+</section>
+
+<footer>
+  <p>原版專案：<a href="https://github.com/NVIDIA/NOCA" target="_blank" rel="noopener">github.com/NVIDIA/NOCA</a>（Apache-2.0，實驗性研究工具）。
+  本頁為依其 README 文件重現的學習展示，非原版軟體，未執行原版程式碼；benchmark 為官方宣稱，未經本頁驗證。</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var ALLOWLIST = ["booking.example.tw","overleaf.com","pypi.org"];
+
+  /* ---------- 事件 log ---------- */
+  var events = [];
+  function nowTime(){
+    var d = new Date();
+    function p(n){ return (n<10?"0":"")+n; }
+    return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+  }
+  function logEvent(type, msg, cls){
+    events.push({t:nowTime(), type:type, msg:msg, cls:cls||"ev-info"});
+    renderLog();
+  }
+  function renderLog(){
+    var box = $("eventLog");
+    if(!events.length){
+      box.innerHTML = "<div><span class='t'>--:--:--</span> 尚無事件。建立任務或操作任一 mock 功能後，稽核紀錄會出現在這裡。</div>";
+    } else {
+      box.innerHTML = events.map(function(e){
+        return "<div><span class='t'>"+e.t+"</span> <span class='ev "+e.cls+"'>["+e.type+"]</span> "+escapeHtml(e.msg)+"</div>";
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+    $("logCount").textContent = events.length ? ("共 "+events.length+" 筆事件") : "";
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  $("clearLogBtn").addEventListener("click", function(){ events=[]; renderLog(); });
+  $("downloadLogBtn").addEventListener("click", function(){
+    var text = events.map(function(e){ return e.t+" ["+e.type+"] "+e.msg; }).join("\n") || "（無事件）";
+    var blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "noca-mock-audit-log.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  /* ---------- 政策 ---------- */
+  function policy(){
+    return {
+      workspace: $("polWorkspace").checked,
+      outside: $("polOutside").checked,
+      allowlist: $("polAllowlist").checked,
+      external: $("polExternal").checked
+    };
+  }
+  // 回傳 {ok, reason}
+  function checkAccess(access){
+    var p = policy();
+    if(!access) return {ok:true};
+    if(access.kind === "file"){
+      if(access.path.indexOf("/workspace") === 0){
+        return p.workspace ? {ok:true} : {ok:false, reason:"政策未允許存取 /workspace"};
+      }
+      return p.outside ? {ok:true} : {ok:false, reason:"政策禁止存取 sandbox 外路徑 "+access.path};
+    }
+    if(access.kind === "network"){
+      if(ALLOWLIST.indexOf(access.host) >= 0){
+        return {ok:true};
+      }
+      if(p.external) return {ok:true};
+      if(p.allowlist) return {ok:false, reason:"網域 "+access.host+" 不在 allowlist，且未允許任意外網"};
+      return {ok:true};
+    }
+    return {ok:true};
+  }
+  ["polWorkspace","polOutside","polAllowlist","polExternal"].forEach(function(id){
+    $(id).addEventListener("change", function(){
+      var p = policy();
+      logEvent("POLICY", "政策更新：/workspace="+(p.workspace?"允許":"禁止")+
+        "、sandbox 外="+(p.outside?"允許":"禁止")+
+        "、allowlist="+(p.allowlist?"啟用":"停用")+
+        "、任意外網="+(p.external?"允許":"禁止"), "ev-warn");
+    });
+  });
+  var policyTests = {
+    workspace:{label:"讀取 /workspace/task.txt", access:{kind:"file", path:"/workspace/task.txt"}},
+    outside:{label:"讀取 /etc/passwd", access:{kind:"file", path:"/etc/passwd"}},
+    allow:{label:"連線 booking.example.tw", access:{kind:"network", host:"booking.example.tw"}},
+    evil:{label:"連線 unknown.example.com", access:{kind:"network", host:"unknown.example.com"}}
+  };
+  document.querySelectorAll("[data-policy-test]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var t = policyTests[btn.getAttribute("data-policy-test")];
+      var r = checkAccess(t.access);
+      if(r.ok){
+        $("policyResult").innerHTML = "<span class='badge'>允許</span> "+escapeHtml(t.label)+"（mock）";
+        logEvent("POLICY_ALLOW", t.label+" → 允許（mock）", "ev-ok");
+      } else {
+        $("policyResult").innerHTML = "<span class='badge red'>已擋下</span> "+escapeHtml(t.label)+" — "+escapeHtml(r.reason);
+        logEvent("POLICY_BLOCK", t.label+" → 擋下："+r.reason, "ev-block");
+        if(task) task.policyBlocks++;
+      }
+    });
+  });
+
+  /* ---------- Planner mock 步驟 ---------- */
+  function planSteps(goal){
+    var g = goal;
+    function has(){ for(var i=0;i<arguments.length;i++){ if(g.indexOf(arguments[i])>=0) return true; } return false; }
+    if(has("火車","訂票","車票","台鐵","高鐵")){
+      return [
+        {title:"開啟訂票網站並查詢班次", tool:"browser", detail:"前往訂票站，依目標日期與起訖站查詢可用班次。", access:{kind:"network",host:"booking.example.tw"}, risk:"low"},
+        {title:"篩選符合條件的班次與座位", tool:"browser", detail:"依偏好（靠窗等）篩選，整理候選班次給使用者確認。", access:{kind:"network",host:"booking.example.tw"}, risk:"low"},
+        {title:"把候選結果寫入工作區筆記", tool:"terminal", detail:"將候選班次存到 /workspace/booking-notes.txt 供檢視。", access:{kind:"file",path:"/workspace/booking-notes.txt"}, risk:"low"},
+        {title:"送出訂票（付款前停下等確認）", tool:"browser", detail:"進入訂票確認頁；涉及付款的最後一步需使用者核准才送出。", access:{kind:"network",host:"booking.example.tw"}, risk:"medium"}
+      ];
+    }
+    if(has("照片","相片","圖片","定位")){
+      return [
+        {title:"列出照片資料夾內容", tool:"terminal", detail:"ls /workspace/photos，取得候選檔案清單。", access:{kind:"file",path:"/workspace/photos"}, risk:"low"},
+        {title:"逐張開啟照片比對目標特徵", tool:"computer", detail:"在桌面檢視器開啟候選照片，比對目標描述。", access:{kind:"file",path:"/workspace/photos"}, risk:"low"},
+        {title:"標記定位結果並寫入筆記", tool:"terminal", detail:"將找到的檔案路徑寫入 /workspace/photo-result.txt。", access:{kind:"file",path:"/workspace/photo-result.txt"}, risk:"low"}
+      ];
+    }
+    if(has("3D","影片","重建","零件")){
+      return [
+        {title:"檢查影片檔案與擷取關鍵幀", tool:"terminal", detail:"讀取 /workspace/video.mp4，擷取多角度關鍵幀。", access:{kind:"file",path:"/workspace/video.mp4"}, risk:"low"},
+        {title:"在桌面工具中重建 3D 幾何", tool:"computer", detail:"依關鍵幀建立零件的 3D 模型並檢查尺寸。", access:{kind:"file",path:"/workspace/model"}, risk:"medium"},
+        {title:"匯出模型檔案到工作區", tool:"computer", detail:"匯出至 /workspace/part-model.stl 供下載檢視。", access:{kind:"file",path:"/workspace/part-model.stl"}, risk:"low"}
+      ];
+    }
+    if(has("Overleaf","審閱","文件")){
+      return [
+        {title:"開啟 Overleaf 文件", tool:"browser", detail:"前往 overleaf.com 開啟目標文件。", access:{kind:"network",host:"overleaf.com"}, risk:"low"},
+        {title:"通讀內容並整理審閱要點", tool:"browser", detail:"標出需要修改的段落，草擬意見清單。", access:{kind:"network",host:"overleaf.com"}, risk:"low"},
+        {title:"留下審閱意見（送出前等核准）", tool:"browser", detail:"把意見寫入文件評論；對外可見的動作需核准。", access:{kind:"network",host:"overleaf.com"}, risk:"medium"}
+      ];
+    }
+    if(has("KiCad","電路","心率")){
+      return [
+        {title:"開啟 KiCad 專案並檢查電路圖", tool:"computer", detail:"開啟 /workspace/heart-monitor 專案，檢視接線。", access:{kind:"file",path:"/workspace/heart-monitor"}, risk:"low"},
+        {title:"定位接線錯誤並修正", tool:"computer", detail:"依電路規則檢查（ERC）結果修正錯誤接線。", access:{kind:"file",path:"/workspace/heart-monitor"}, risk:"medium"},
+        {title:"重新跑 ERC 並存檔", tool:"terminal", detail:"執行檢查確認無錯誤，存回 /workspace/heart-monitor。", access:{kind:"file",path:"/workspace/heart-monitor"}, risk:"low"}
+      ];
+    }
+    return [
+      {title:"截圖確認目前桌面狀態", tool:"computer", detail:"取得目標機桌面畫面，確認起始狀態。", access:null, risk:"low"},
+      {title:"在工作區準備任務檔案", tool:"terminal", detail:"建立 /workspace/task.txt 記錄目標與子步驟。", access:{kind:"file",path:"/workspace/task.txt"}, risk:"low"},
+      {title:"用瀏覽器查詢所需資訊", tool:"browser", detail:"前往 allowlist 內的網站查詢任務所需資料。", access:{kind:"network",host:"pypi.org"}, risk:"low"},
+      {title:"執行主要操作並彙整結果", tool:"computer", detail:"依查詢結果完成主要操作，結果寫回 /workspace/task.txt。", access:{kind:"file",path:"/workspace/task.txt"}, risk:"medium"}
+    ];
+  }
+
+  /* ---------- 任務狀態機 ---------- */
+  var task = null, taskSeq = 0, taskHistory = [], autoTimer = null;
+
+  function setStatus(){
+    if(!task){
+      $("stTask").textContent = "尚未建立";
+      $("stState").textContent = "idle";
+      $("stState").className = "badge grey";
+      $("stProgress").textContent = "0 / 0";
+      $("progressBar").style.width = "0%";
+      return;
+    }
+    $("stTask").textContent = task.id+" · "+task.goal.slice(0,28)+(task.goal.length>28?"…":"");
+    var badge = $("stState");
+    badge.textContent = task.status;
+    badge.className = "badge " + (
+      task.status==="completed" ? "" :
+      task.status==="stopped" || task.status==="blocked" ? "red" :
+      task.status==="awaiting_approval" ? "amber" : "blue");
+    var done = task.steps.filter(function(s){return s.state==="done";}).length;
+    $("stProgress").textContent = done+" / "+task.steps.length;
+    $("progressBar").style.width = (task.steps.length? Math.round(done/task.steps.length*100):0)+"%";
+  }
+
+  function renderSteps(){
+    var list = $("stepsList");
+    if(!task){
+      list.innerHTML = "<li class='muted'>尚無步驟。先在上方建立任務。</li>";
+      return;
+    }
+    list.innerHTML = task.steps.map(function(s,i){
+      var stateBadge = {
+        pending:"<span class='badge grey'>pending</span>",
+        awaiting:"<span class='badge amber'>等待核准</span>",
+        done:"<span class='badge'>done</span>",
+        rejected:"<span class='badge red'>rejected</span>",
+        blocked:"<span class='badge red'>policy blocked</span>"
+      }[s.state];
+      var accessTxt = s.access
+        ? (s.access.kind==="file" ? "檔案："+s.access.path : "網路："+s.access.host)
+        : "無檔案／網路存取";
+      return "<li class='"+(i===task.current && task.status!=="completed" && task.status!=="stopped" ? "current":"")+" "+s.state+"'>"+
+        "<div class='step-top'><span class='step-title'>"+(i+1)+". "+escapeHtml(s.title)+"</span>"+stateBadge+"</div>"+
+        "<div class='small muted' style='margin-top:4px'><span class='tool "+s.tool+"'>"+s.tool+"</span> "+
+        "風險："+(s.risk==="medium"?"中":"低")+" · "+escapeHtml(accessTxt)+"</div>"+
+        "<div class='small' style='margin-top:4px'>"+escapeHtml(s.detail)+"</div>"+
+        (s.note ? "<div class='small' style='margin-top:4px'><b>使用者輸入：</b>"+escapeHtml(s.note)+"</div>" : "")+
+        "</li>";
+    }).join("");
+  }
+
+  function renderCurrent(){
+    var box = $("currentBox");
+    if(!task){
+      box.innerHTML = "<p class='muted'>建立任務後，planner 的第一步會出現在這裡等你核准。</p>";
+      return;
+    }
+    if(task.status === "completed"){
+      box.innerHTML = "<p><span class='badge'>completed</span> 任務全部步驟執行完畢（mock）。Assessor 評分見下方。</p>";
+      return;
+    }
+    if(task.status === "stopped"){
+      box.innerHTML = "<p><span class='badge red'>stopped</span> 你拒絕了某一步，任務已停步，不再執行後續步驟。可以重新建立任務再跑一次。</p>";
+      return;
+    }
+    var s = task.steps[task.current];
+    if(!s){ box.innerHTML = "<p class='muted'>無待執行步驟。</p>"; return; }
+    var blockedMsg = task.status==="blocked"
+      ? "<div class='callout small'>此步被 sandbox 政策擋下。調整左下方政策開關後，再按「核准執行」重試；或按「拒絕」停步。</div>" : "";
+    box.innerHTML =
+      "<p class='small muted' style='margin-bottom:4px'>目前步驟 "+(task.current+1)+" / "+task.steps.length+
+      " · <span class='tool "+s.tool+"'>"+s.tool+"</span> executor</p>"+
+      "<h3>"+escapeHtml(s.title)+"</h3><p class='small'>"+escapeHtml(s.detail)+"</p>"+blockedMsg+
+      "<div class='row' style='margin-top:10px'>"+
+      "<button type='button' class='primary' id='approveBtn'>核准執行</button>"+
+      "<button type='button' class='danger' id='rejectBtn'>拒絕（停步）</button>"+
+      "<button type='button' id='inputBtn'>輸入請求</button>"+
+      "</div>";
+    $("approveBtn").addEventListener("click", approveCurrent);
+    $("rejectBtn").addEventListener("click", rejectCurrent);
+    $("inputBtn").addEventListener("click", function(){
+      $("inputBox").classList.toggle("hidden");
+      if(!$("inputBox").classList.contains("hidden")) $("userInput").focus();
+      logEvent("INPUT_REQUEST", "使用者開啟輸入請求，準備補充資訊給 executor", "ev-warn");
+    });
+  }
+
+  function renderAll(){ setStatus(); renderSteps(); renderCurrent(); }
+
+  function createTask(){
+    var goal = $("goal").value.trim();
+    if(!goal){ $("goal").focus(); return; }
+    stopAuto();
+    taskSeq++;
+    task = {
+      id:"task-"+taskSeq, goal:goal, status:"awaiting_approval",
+      steps: planSteps(goal).map(function(s){ s.state="pending"; s.note=""; return s; }),
+      current:0, approvals:0, rejections:0, inputs:0, policyBlocks:0,
+      mode: $("approvalMode").value
+    };
+    task.steps[0].state = "awaiting";
+    taskHistory.push(task);
+    logEvent("TASK_CREATE", task.id+" 建立，目標：「"+goal+"」核准模式="+task.mode, "ev-info");
+    logEvent("PLANNER", "planner 提案 "+task.steps.length+" 步（mock，非真模型輸出）", "ev-info");
+    renderAll();
+    maybeAuto();
+  }
+
+  function maybeAuto(){
+    if(!task || task.status==="completed" || task.status==="stopped") return;
+    var s = task.steps[task.current];
+    if(!s) return;
+    var auto = task.mode==="auto" || (task.mode==="lowrisk" && s.risk==="low");
+    if(auto){
+      logEvent("AUTO_APPROVE", "依核准模式自動核准步驟 "+(task.current+1)+"「"+s.title+"」", "ev-warn");
+      autoTimer = setTimeout(function(){ approveCurrent(true); }, 650);
+    }
+  }
+  function stopAuto(){ if(autoTimer){ clearTimeout(autoTimer); autoTimer=null; } }
+
+  function approveCurrent(auto){
+    if(!task) return;
+    var s = task.steps[task.current];
+    if(!s) return;
+    var r = checkAccess(s.access);
+    if(!r.ok){
+      s.state = "blocked";
+      task.status = "blocked";
+      task.policyBlocks++;
+      logEvent("POLICY_BLOCK", "步驟 "+(task.current+1)+"「"+s.title+"」被擋下："+r.reason, "ev-block");
+      stopAuto();
+      renderAll(); assess();
+      return;
+    }
+    task.approvals++;
+    s.state = "done";
+    logEvent("EXECUTE", "步驟 "+(task.current+1)+"「"+s.title+"」由 "+s.tool+" executor 執行完成（mock）"+(auto?"（自動核准）":"（使用者核准）"), "ev-ok");
+    task.current++;
+    if(task.current >= task.steps.length){
+      task.status = "completed";
+      logEvent("TASK_COMPLETE", task.id+" 全部步驟完成（mock）", "ev-ok");
+      renderAll(); assess();
+    } else {
+      task.status = "awaiting_approval";
+      task.steps[task.current].state = "awaiting";
+      renderAll(); maybeAuto();
+    }
+  }
+
+  function rejectCurrent(){
+    if(!task) return;
+    var s = task.steps[task.current];
+    if(!s) return;
+    stopAuto();
+    s.state = "rejected";
+    task.rejections++;
+    task.status = "stopped";
+    logEvent("REJECT", "使用者拒絕步驟 "+(task.current+1)+"「"+s.title+"」，任務停步，後續步驟不執行", "ev-block");
+    renderAll(); assess();
+  }
+
+  $("sendInputBtn").addEventListener("click", function(){
+    var v = $("userInput").value.trim();
+    if(!v || !task) return;
+    var s = task.steps[task.current];
+    if(s) s.note = v;
+    task.inputs++;
+    logEvent("INPUT", "使用者輸入已送交 executor：「"+v+"」", "ev-warn");
+    $("userInput").value = "";
+    $("inputBox").classList.add("hidden");
+    renderAll();
+  });
+
+  $("createBtn").addEventListener("click", createTask);
+  $("resetBtn").addEventListener("click", function(){
+    stopAuto(); task = null;
+    $("inputBox").classList.add("hidden");
+    logEvent("RESET", "任務面板已重設（稽核 log 保留）", "ev-info");
+    renderAll(); assess();
+  });
+  document.querySelectorAll("[data-goal]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      $("goal").value = btn.getAttribute("data-goal");
+      document.getElementById("console").scrollIntoView({behavior:"smooth"});
+      logEvent("PRESET", "載入範例目標：「"+btn.getAttribute("data-goal")+"」", "ev-info");
+    });
+  });
+
+  /* ---------- Assessor ---------- */
+  function assess(){
+    if(!task){
+      $("assessorScore").textContent = "—";
+      $("assessorVerdict").textContent = "尚無可評估的任務。跑完或停步一個任務後這裡會出現評分。";
+      ["scoreComplete","scorePolicy","scoreEff"].forEach(function(id){ $(id).style.width="0%"; });
+      ["scoreCompleteNum","scorePolicyNum","scoreEffNum"].forEach(function(id){ $(id).textContent="—"; });
+      return;
+    }
+    var done = task.steps.filter(function(s){return s.state==="done";}).length;
+    var complete = Math.round(done/task.steps.length*100);
+    var policyScore = Math.max(0, 100 - task.policyBlocks*25);
+    var eff = Math.max(0, 100 - task.rejections*40 - task.inputs*5);
+    var total = Math.round(complete*0.6 + policyScore*0.25 + eff*0.15);
+    $("assessorScore").textContent = total;
+    $("scoreComplete").style.width = complete+"%"; $("scoreCompleteNum").textContent = complete;
+    $("scorePolicy").style.width = policyScore+"%"; $("scorePolicyNum").textContent = policyScore;
+    $("scoreEff").style.width = eff+"%"; $("scoreEffNum").textContent = eff;
+    var verdict;
+    if(task.status==="completed") verdict = "任務完成："+done+"/"+task.steps.length+" 步執行完畢，政策擋下 "+task.policyBlocks+" 次。";
+    else if(task.status==="stopped") verdict = "任務因使用者拒絕停步：完成 "+done+"/"+task.steps.length+" 步。拒絕是核准機制的正常結果，不是 agent 失敗。";
+    else if(task.status==="blocked") verdict = "任務被 sandbox 政策擋下：完成 "+done+"/"+task.steps.length+" 步。調整政策或改目標後可重試。";
+    else verdict = "任務進行中：已完成 "+done+"/"+task.steps.length+" 步，此為即時評估。";
+    $("assessorVerdict").textContent = verdict+"（mock 計分，assessor 沿用 planner 模型設定）";
+    logEvent("ASSESSOR", task.id+" 評分 "+total+"/100（完成度 "+complete+"、政策合規 "+policyScore+"、效率 "+eff+"）", "ev-info");
+  }
+  $("reassessBtn").addEventListener("click", assess);
+
+  /* ---------- Router mock ---------- */
+  $("routerBtn").addEventListener("click", function(){
+    var ep = $("plannerEndpoint").value.trim() || "（未設定）";
+    $("routerResult").innerHTML =
+      "<p class='small'><span class='badge'>mock 回應</span> 請求已由 CLI router 轉發至 <span class='mono'>"+escapeHtml(ep)+"</span>；"+
+      "憑證在 host 端附加，sandbox 只收到模型回應文字，未接觸憑證。</p>";
+    logEvent("ROUTER", "模型請求經 CLI router 轉發至 "+ep+"（憑證 host 端附加 ••••，sandbox 未接觸憑證；mock）", "ev-info");
+  });
+
+  /* ---------- 模型設定 ---------- */
+  function modelSummary(){
+    $("assessorModel").value = $("plannerModel").value;
+    $("modelSummary").textContent =
+      "Planner："+$("plannerModel").value+" @ "+$("plannerEndpoint").value+
+      "；Execution："+$("execModel").value+" @ "+$("execEndpoint").value+
+      "；Assessor 沿用 planner。無內建模型權重。";
+  }
+  $("saveModelsBtn").addEventListener("click", function(){
+    modelSummary();
+    logEvent("MODEL_CONFIG", "endpoint 設定已套用（mock）：planner="+$("plannerEndpoint").value+
+      "，execution="+$("execEndpoint").value+"，assessor 沿用 planner", "ev-info");
+  });
+  $("plannerModel").addEventListener("input", modelSummary);
+  modelSummary();
+
+  /* ---------- 多桌面平行看板 ---------- */
+  var vmNames = ["照片定位","訂火車","影片重建 3D","Overleaf 審閱","KiCad 修電路","桌面檔案整理","瀏覽器查詢","終端批次處理"];
+  var vms = [], parallelTimer = null;
+  function resetBoard(){
+    stopParallel();
+    vms = vmNames.map(function(name,i){
+      return {name:name, progress:0, status:"idle"};
+    });
+    renderBoard();
+  }
+  function renderBoard(){
+    $("board").innerHTML = vms.map(function(vm,i){
+      var badge = vm.status==="done" ? "<span class='badge'>done</span>"
+        : vm.status==="running" ? "<span class='badge blue'>running</span>"
+        : vm.status==="paused" ? "<span class='badge amber'>paused</span>"
+        : "<span class='badge grey'>idle</span>";
+      return "<div class='vm'><h3>VM-0"+(i+1)+" · sandbox-0"+(i+1)+"</h3>"+
+        "<p class='small' style='margin:2px 0 8px'>任務："+escapeHtml(vm.name)+"</p>"+
+        "<div class='progress'><i style='width:"+vm.progress+"%'></i></div>"+
+        "<p class='small muted' style='margin-top:8px'>"+badge+" "+vm.progress+"%</p></div>";
+    }).join("");
+  }
+  function stopParallel(){
+    if(parallelTimer){ clearInterval(parallelTimer); parallelTimer=null; }
+    $("parallelPauseBtn").disabled = true;
+    $("parallelStartBtn").disabled = false;
+  }
+  $("parallelStartBtn").addEventListener("click", function(){
+    if(vms.every(function(v){return v.status==="done";})) resetBoard();
+    vms.forEach(function(v){ if(v.status!=="done") v.status="running"; });
+    $("parallelStartBtn").disabled = true;
+    $("parallelPauseBtn").disabled = false;
+    logEvent("PARALLEL", "啟動 8 VM／8 sandbox／8 任務平行範例（mock 進度）", "ev-info");
+    renderBoard();
+    parallelTimer = setInterval(function(){
+      var allDone = true;
+      vms.forEach(function(v,i){
+        if(v.status==="running" && v.progress<100){
+          v.progress = Math.min(100, v.progress + 4 + ((i*7)%9));
+          if(v.progress>=100){ v.status="done"; logEvent("PARALLEL", "VM-0"+(i+1)+"「"+v.name+"」完成（mock）", "ev-ok"); }
+          else allDone = false;
+        }
+        if(v.progress<100) allDone = false;
+      });
+      renderBoard();
+      if(allDone){ stopParallel(); logEvent("PARALLEL", "8 個平行任務全數完成（mock）", "ev-ok"); }
+    }, 700);
+  });
+  $("parallelPauseBtn").addEventListener("click", function(){
+    vms.forEach(function(v){ if(v.status==="running") v.status="paused"; });
+    stopParallel(); renderBoard();
+    logEvent("PARALLEL", "平行看板已暫停（mock）", "ev-warn");
+  });
+  $("parallelResetBtn").addEventListener("click", function(){
+    resetBoard();
+    logEvent("PARALLEL", "平行看板已重設", "ev-info");
+  });
+  resetBoard();
+
+  /* ---------- Benchmark ---------- */
+  var bench = [
+    {name:"OSWorld 1.0", score:88.1, extra:"（90.8%）"},
+    {name:"OSWorld 2.1", score:44.4, extra:"（83.0%）"},
+    {name:"WebArena-Verified", score:76.4, extra:""},
+    {name:"MyPCBench", score:63.6, extra:" / 60.3%"},
+    {name:"WeaveBench", score:42.1, extra:""}
+  ];
+  $("benchList").innerHTML = bench.map(function(b){
+    return "<div class='bench-row'><div><b>"+b.name+"</b><div class='small muted'>官方宣稱</div></div>"+
+      "<div class='bar'><i style='width:"+b.score+"%'></i></div>"+
+      "<div class='bench-num'>"+b.score.toFixed(1)+"%<span class='muted' style='font-size:.85rem;font-weight:600'>"+b.extra+"</span></div></div>";
+  }).join("");
+
+  /* ---------- MCP / Lite ---------- */
+  document.querySelectorAll("[data-mcp]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var kind = btn.getAttribute("data-mcp");
+      $("mcpResult").innerHTML = "<p class='small'><span class='badge blue'>MCP</span> "+kind+
+        " 工具呼叫已送出並回傳 mock 結果，紀錄已寫入稽核 log。</p>";
+      logEvent("MCP_CALL", "MCP server "+kind+" 工具呼叫（mock 子集）", "ev-info");
+    });
+  });
+  var liteLabels = {
+    screenshot:"截圖（mock）：已取得目標機畫面描述，未經模型",
+    click:"點擊座標 (640, 360)（mock），未經模型",
+    type:"輸入文字「hello」（mock），未經模型",
+    shell:"終端 ls /workspace（mock）：task.txt、photos/、model/"
+  };
+  document.querySelectorAll("[data-lite]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var k = btn.getAttribute("data-lite");
+      $("liteResult").innerHTML = "<p class='small'><span class='badge'>Lite</span> "+escapeHtml(liteLabels[k])+"</p>";
+      logEvent("LITE", "Lite mode 直連 controller："+liteLabels[k], "ev-info");
+    });
+  });
+
+  /* ---------- CLI 子集 ---------- */
+  function termPrint(s){ $("termOut").textContent += s+"\n"; $("termOut").scrollTop = $("termOut").scrollHeight; }
+  function runCmd(raw){
+    var cmd = raw.trim().replace(/^noca\s+/,"");
+    termPrint("$ noca "+cmd);
+    if(!cmd) return;
+    if(cmd==="help"){
+      termPrint("可用指令（子集 mock）：\n  vm list            列出 VM／sandbox\n  task list          列出已建立任務\n  task status        目前任務狀態\n  task create <目標>  建立任務（同步到上方面板）\n  sandbox policy     目前 sandbox 政策\n  router status      CLI router 狀態\n  lite <動作>         Lite mode 直連（screenshot/click/type/shell）");
+    } else if(cmd==="vm list"){
+      termPrint(vms.map(function(v,i){ return "VM-0"+(i+1)+"  sandbox-0"+(i+1)+"  "+v.status+"  "+v.progress+"%  "+v.name; }).join("\n")+"\n（mock；真 VM 建立 blocked）");
+    } else if(cmd==="task list"){
+      termPrint(taskHistory.length
+        ? taskHistory.map(function(t){ return t.id+"  "+t.status+"  "+t.goal; }).join("\n")
+        : "（尚無任務，先用 task create 或上方面板建立）");
+    } else if(cmd==="task status"){
+      termPrint(task
+        ? task.id+"  status="+task.status+"  step="+(Math.min(task.current+1,task.steps.length))+"/"+task.steps.length+"  approvals="+task.approvals+"  policyBlocks="+task.policyBlocks
+        : "（尚無目前任務）");
+    } else if(cmd.indexOf("task create")===0){
+      var goal = cmd.replace("task create","").trim();
+      if(!goal){ termPrint("用法：task create <自然語言目標>"); }
+      else { $("goal").value = goal; createTask(); termPrint("已建立 "+task.id+"，planner 提案 "+task.steps.length+" 步（mock）。請在上方面板核准。"); }
+    } else if(cmd==="sandbox policy"){
+      var p = policy();
+      termPrint("/workspace: "+(p.workspace?"allow":"deny")+"\noutside-sandbox: "+(p.outside?"allow":"deny")+
+        "\nnetwork allowlist: "+(p.allowlist?ALLOWLIST.join(", "):"off")+"\nany external: "+(p.external?"allow":"deny"));
+    } else if(cmd==="router status"){
+      termPrint("router: running（mock）\nplanner endpoint: "+$("plannerEndpoint").value+
+        "\nexecution endpoint: "+$("execEndpoint").value+
+        "\ncredentials: host-only, never enter sandbox（真憑證 blocked）");
+    } else if(cmd.indexOf("lite")===0){
+      var act = cmd.replace("lite","").trim() || "screenshot";
+      termPrint(liteLabels[act] ? liteLabels[act] : "lite 動作子集：screenshot / click / type / shell");
+      if(liteLabels[act]) logEvent("LITE", "CLI Lite mode："+liteLabels[act], "ev-info");
+    } else {
+      termPrint("未知指令（子集外）："+cmd+"。輸入 help 看可用指令。");
+    }
+    logEvent("CLI", "noca "+cmd, "ev-info");
+  }
+  $("termForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = $("termInput").value;
+    if(v.trim()) runCmd(v);
+    $("termInput").value = "";
+  });
+  document.querySelectorAll("[data-cmd]").forEach(function(btn){
+    btn.addEventListener("click", function(){ runCmd(btn.getAttribute("data-cmd")); });
+  });
+
+  /* ---------- 覆蓋清單 ---------- */
+  var cover = [
+    ["自然語言目標建立任務","可操作","輸入目標或點範例，立即建任務"],
+    ["Planner 提案步驟","mock","依關鍵字產生示範步驟，非真模型輸出"],
+    ["Executors：computer／browser／terminal","mock","逐步模擬執行，每步標明工具類別"],
+    ["工具核准／拒絕／輸入請求（可設定）","可操作","三種核准模式；拒絕即停步；輸入送交 executor"],
+    ["Sandbox 檔案存取政策","可操作","開關即時生效，違規讀取被擋並留 log"],
+    ["Sandbox 網路存取政策（allowlist）","可操作","非 allowlist 網域預設擋下"],
+    ["CLI router 憑證分離","mock","示範 host 端附加憑證、sandbox 不接觸"],
+    ["任務狀態與事件紀錄可檢查","可操作","狀態列＋稽核 log，可下載"],
+    ["Assessor 評估結果","mock","完成度／政策合規／效率計分"],
+    ["Planner／execution 不同 OpenAI 相容 endpoint","mock 設定","可分別填寫並套用"],
+    ["Assessor 沿用 planner 設定","可操作","欄位自動同步、不可獨立設定"],
+    ["無內建模型權重","說明","頁面明示模型由自備 endpoint 提供"],
+    ["MCP server 工具","子集 mock","computer／browser／terminal 三類呼叫示範"],
+    ["Lite mode 直連 controller","mock","截圖／點擊／輸入／終端四種直連指令"],
+    ["多桌面平行（8 VM／8 sandbox／8 任務）","mock 看板","可啟動／暫停／重設的進度模擬"],
+    ["Benchmark 數字","官方宣稱","照 README 呈現，未驗證未重跑"],
+    ["範例實驗清單","可操作","五個範例可載入任務建立器"],
+    ["CLI（Go）指令","子集 mock","help／vm／task／policy／router／lite"],
+    ["真 VM 與 agent sandbox 建立","blocked","需原版 CLI 與虛擬化環境"],
+    ["真桌面／瀏覽器／終端控制","blocked","需隔離目標機與原版 controller"],
+    ["真模型呼叫","blocked","需自備 OpenAI 相容 endpoint"],
+    ["真 provider 憑證","blocked","本頁不收集、不儲存任何憑證"],
+    ["Apache-2.0 授權標示","說明","頁首與頁尾標示"]
+  ];
+  $("coverBody").innerHTML = cover.map(function(row){
+    var cls = row[1]==="可操作" ? "" : row[1]==="blocked" ? "red" : row[1]==="官方宣稱" ? "blue" : "amber";
+    return "<tr><td>"+escapeHtml(row[0])+"</td><td><span class='badge "+cls+"'>"+escapeHtml(row[1])+"</span></td><td class='muted'>"+escapeHtml(row[2])+"</td></tr>";
+  }).join("");
+
+  renderLog();
+  renderAll();
+  logEvent("INIT", "NOCA 學習展示載入（依 README 重現，mock 執行，未執行原版程式碼）", "ev-info");
+})();
+</script>
+</body>
+</html>
